@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetPlan · Subnetting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B1120;
+  --surface:#111A2E;
+  --surface2:#182444;
+  --border:#2A3655;
+  --border-soft:#1E2A48;
+  --text:#E7ECF5;
+  --muted:#8B96B3;
+  --accent:#4FD1C5;
+  --accent-dim:#1F4B47;
+  --amber:#F0B429;
+  --amber-dim:#4A3B14;
+  --danger:#F0546B;
+  --danger-dim:#4A1D28;
+  --radius:14px;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+  --display:'Space Grotesk', sans-serif;
+  --body:'Inter', sans-serif;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, #16264a 0%, transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, #143332 0%, transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-dim); color:var(--accent);}
+a{color:var(--accent);}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:50;
+  background:rgba(11,17,32,0.86);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border-soft);
+}
+.topbar-inner{
+  max-width:1280px; margin:0 auto; padding:14px 20px;
+  display:flex; align-items:center; gap:24px; flex-wrap:wrap;
+}
+.brand{display:flex; align-items:center; gap:10px; font-family:var(--display); font-weight:700; font-size:18px; letter-spacing:0.2px;}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),#2f8f86);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono); font-size:13px; font-weight:700; color:#06110f;
+}
+.menu{display:flex; gap:4px; flex-wrap:wrap; margin-left:auto;}
+.menu-item{
+  font-size:13.5px; padding:8px 14px; border-radius:999px; color:var(--muted);
+  border:1px solid transparent; white-space:nowrap;
+}
+.menu-item.active{
+  color:var(--accent); background:var(--accent-dim); border-color:#2c5a55;
+  font-weight:600;
+}
+.menu-item.soon{opacity:0.45; cursor:default;}
+.menu-item.soon::after{content:' · segera'; font-size:10.5px;}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1280px; margin:0 auto; padding:28px 20px 80px;}
+.page-head{margin-bottom:28px;}
+.eyebrow{
+  font-family:var(--mono); font-size:12px; color:var(--accent);
+  letter-spacing:1.5px; text-transform:uppercase; margin:0 0 10px;
+}
+.page-head h1{
+  font-family:var(--display); font-size:clamp(26px,4vw,38px); margin:0 0 10px; font-weight:700;
+}
+.page-head p{color:var(--muted); max-width:640px; margin:0; font-size:15px;}
+
+.grid{display:grid; grid-template-columns:380px 1fr; gap:22px; align-items:start;}
+@media (max-width:920px){ .grid{grid-template-columns:1fr;} }
+
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border-soft);
+  border-radius:var(--radius);
+  padding:22px;
+}
+.panel + .panel{margin-top:18px;}
+.sticky{position:sticky; top:78px;}
+@media (max-width:920px){ .sticky{position:static;} }
+
+.panel h2{
+  font-family:var(--display); font-size:16px; margin:0 0 4px; font-weight:600;
+  display:flex; align-items:center; gap:8px;
+}
+.panel .sub{color:var(--muted); font-size:12.5px; margin:0 0 16px;}
+.step-num{
+  width:22px;height:22px;border-radius:6px; background:var(--surface2); color:var(--accent);
+  font-family:var(--mono); font-size:12px; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+
+label{display:block; font-size:12.5px; color:var(--muted); margin:14px 0 6px; font-weight:500;}
+label:first-of-type{margin-top:0;}
+select, input[type=text], input[type=number]{
+  width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text);
+  padding:10px 12px; border-radius:9px; font-size:14px; font-family:var(--mono);
+  outline:none; transition:border-color .15s;
+}
+select{font-family:var(--body);}
+select:focus, input:focus{border-color:var(--accent);}
+.hint{font-size:11.5px; color:var(--muted); margin-top:6px;}
+.warn-text{color:var(--amber); font-size:11.5px; margin-top:6px; display:none;}
+
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+/* device group card */
+.group-card{
+  background:var(--surface2); border:1px solid var(--border); border-radius:12px;
+  padding:16px; margin-bottom:14px; position:relative;
+}
+.group-card-head{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+.group-card-head input[type=text]{font-family:var(--body); font-weight:600; font-size:14px;}
+.group-del{
+  background:none; border:1px solid var(--border); color:var(--muted); width:30px;height:30px;
+  border-radius:8px; cursor:pointer; flex-shrink:0; font-size:14px; line-height:1;
+}
+.group-del:hover{color:var(--danger); border-color:var(--danger);}
+
+.device-list{display:grid; grid-template-columns:1fr 64px; gap:6px 10px; align-items:center;}
+.device-list .dname{font-size:12.5px; color:var(--text);}
+.device-list input[type=number]{padding:6px 8px; font-size:13px; text-align:center;}
+
+.admin-row{
+  margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.admin-row label{margin:0; flex-shrink:0;}
+.admin-row input{width:80px; text-align:center;}
+.group-total{font-size:11.5px; color:var(--muted); margin-top:8px;}
+.group-total b{color:var(--accent);}
+
+.btn{
+  appearance:none; border:none; cursor:pointer; font-family:var(--body); font-weight:600;
+  font-size:14px; padding:11px 18px; border-radius:10px; transition:transform .1s, opacity .15s;
+}
+.btn:active{transform:scale(0.98);}
+.btn-primary{background:var(--accent); color:#06211d; width:100%; margin-top:6px;}
+.btn-primary:hover{opacity:0.92;}
+.btn-ghost{background:transparent; color:var(--accent); border:1px dashed #2c5a55; width:100%;}
+.btn-ghost:hover{background:var(--accent-dim);}
+
+/* ---------- results ---------- */
+.empty-state{
+  border:1px dashed var(--border); border-radius:var(--radius); padding:60px 24px;
+  text-align:center; color:var(--muted); font-size:14px;
+}
+.empty-state .glyph{font-family:var(--mono); font-size:28px; color:var(--accent); margin-bottom:12px;}
+
+.error-box{
+  background:var(--danger-dim); border:1px solid #6b2836; color:#ffc6ce; padding:14px 16px;
+  border-radius:10px; font-size:13.5px; margin-bottom:18px;
+}
+
+.summary-strip{
+  display:flex; gap:14px; flex-wrap:wrap; margin-bottom:22px;
+}
+.summary-chip{
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:10px;
+  padding:12px 16px; flex:1; min-width:140px;
+}
+.summary-chip .v{font-family:var(--mono); font-size:19px; color:var(--accent); font-weight:600;}
+.summary-chip .l{font-size:11px; color:var(--muted); margin-top:2px;}
+
+.result-card{
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:var(--radius);
+  padding:22px; margin-bottom:20px;
+  animation:fadeIn .35s ease both;
+}
+@keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+.result-head{display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
+.result-head h3{font-family:var(--display); font-size:17px; margin:0; font-weight:600;}
+.cidr-badge{font-family:var(--mono); font-size:12.5px; background:var(--surface2); color:var(--accent); padding:5px 10px; border-radius:7px;}
+
+table{width:100%; border-collapse:collapse; font-size:13px;}
+table.datatable th, table.datatable td{
+  text-align:left; padding:8px 10px; border-bottom:1px solid var(--border-soft);
+}
+table.datatable th{color:var(--muted); font-weight:500; font-size:11.5px; text-transform:uppercase; letter-spacing:0.4px;}
+table.datatable td.mono, table.datatable th.mono{font-family:var(--mono);}
+.tbl-wrap{overflow-x:auto; margin-bottom:16px; border:1px solid var(--border-soft); border-radius:10px;}
+.tbl-wrap table{margin:0;}
+.tbl-wrap .tbl-wrap{border:none;}
+
+.tag{font-family:var(--mono); font-size:10.5px; padding:2px 7px; border-radius:5px; display:inline-block;}
+.tag-admin{background:var(--amber-dim); color:var(--amber);}
+.tag-host{background:var(--accent-dim); color:var(--accent);}
+.tag-gw{background:var(--surface2); color:var(--muted); border:1px solid var(--border);}
+
+.section-label{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px; margin:18px 0 8px; font-weight:600;}
+.section-label:first-child{margin-top:0;}
+
+.acl-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+.acl-list li{
+  display:flex; align-items:center; gap:10px; font-size:13px; padding:9px 12px;
+  background:var(--surface2); border-radius:8px; border:1px solid var(--border-soft);
+}
+.acl-icon{width:20px; text-align:center; font-family:var(--mono); font-size:13px; flex-shrink:0;}
+.acl-allow .acl-icon{color:var(--accent);}
+.acl-deny .acl-icon{color:var(--danger);}
+.acl-mono{font-family:var(--mono); color:var(--muted); font-size:12px;}
+
+.viz-box{
+  border:1px solid var(--border-soft); border-radius:10px; padding:16px; background:#0D1526;
+  margin-bottom:16px; overflow-x:auto;
+}
+.viz-caption{font-size:11px; color:var(--muted); margin-top:10px; font-family:var(--mono);}
+
+footer{text-align:center; color:var(--muted); font-size:12px; padding:30px 20px; border-top:1px solid var(--border-soft);}
+
+@media (max-width:520px){
+  .device-list{grid-template-columns:1fr 56px;}
+  .summary-chip{min-width:100%;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><div class="brand-mark">::</div>NetPlan</div>
+    <div class="menu">
+      <span class="menu-item active">Subnetting</span>
+      <span class="menu-item soon">Monitoring</span>
+      <span class="menu-item soon">Manajemen Perangkat</span>
+      <span class="menu-item soon">Laporan</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="page-head">
+    <p class="eyebrow">Menu · Subnetting</p>
+    <h1>Rancang subnet, alokasikan IP, dan atur akses admin</h1>
+    <p>Tentukan kelas &amp; network IP, susun kelompok perangkat, lalu dapatkan hasil VLSM yang pas — lengkap dengan visualisasi jaringan dan konfigurasi IP per perangkat.</p>
+  </div>
+
+  <div class="grid">
+    <!-- ============ LEFT: CONFIG ============ -->
+    <div>
+      <div class="panel sticky">
+        <h2><span class="step-num">1</span> Alamat Jaringan Dasar</h2>
+        <p class="sub">Berdasarkan kelas IP dan network IP yang kamu miliki.</p>
+
+        <label for="ipClass">Kelas IP</label>
+        <select id="ipClass">
+          <option value="A">Kelas A — default /8</option>
+          <option value="B">Kelas B — default /16</option>
+          <option value="C" selected>Kelas C — default /24</option>
+        </select>
+
+        <label for="netIp">Network IP</label>
+        <input type="text" id="netIp" value="192.168.1.0" placeholder="cth. 192.168.1.0">
+        <div class="warn-text" id="classWarn">⚠ Oktet pertama tidak sesuai rentang kelas yang dipilih. Tetap bisa dilanjutkan.</div>
+        <div class="hint" id="prefixHint">Prefix awal: /24 · Total alamat: 256</div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="step-num">2</span> Topologi Jaringan</h2>
+        <p class="sub">Menentukan bagaimana perangkat host akan digambar saling terhubung pada ilustrasi.</p>
+
+        <label for="topology">Jenis topologi</label>
+        <select id="topology">
+          <option value="star" selected>Bintang (Star)</option>
+          <option value="tree">Pohon / Hierarki (Tree)</option>
+          <option value="bus">Bus</option>
+          <option value="ring">Cincin (Ring)</option>
+          <option value="mesh">Mesh</option>
+        </select>
+        <div class="hint" id="topoHint"></div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="step-num">3</span> Kelompok Perangkat</h2>
+        <p class="sub">Setiap kelompok = satu subnet. Centang &amp; isi jumlah perangkat.</p>
+
+        <div id="groupsContainer"></div>
+        <button class="btn btn-ghost" id="btnAddGroup" type="button">+ Tambah kelompok</button>
+        <button class="btn btn-primary" id="btnCalculate" type="button">Hitung Subnetting →</button>
+      </div>
+    </div>
+
+    <!-- ============ RIGHT: RESULTS ============ -->
+    <div id="resultsArea">
+      <div class="empty-state">
+        <div class="glyph">/ / /</div>
+        Hasil subnetting, tabel alokasi IP, dan visualisasi jaringan akan tampil di sini setelah kamu menekan <b style="color:var(--text)">Hitung Subnetting</b>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>NetPlan · Modul Subnetting — perhitungan VLSM dijalankan sepenuhnya di browser kamu.</footer>
+
+<script>
+/* =====================================================================
+   DATA
+===================================================================== */
+const DEVICE_TYPES = [
+  "Komputer","Laptop","Printer jaringan","Server","Access Point",
+  "Switch Layer 3","Router","CCTV IP Camera","Mesin absensi","NAS",
+  "Scanner jaringan","Smart TV","VoIP Phone"
+];
+// urutan prioritas: siapa yang lebih dulu dianggap "admin/server" saat menyusun daftar perangkat
+const ADMIN_PRIORITY = [
+  "Server","NAS","Router","Switch Layer 3","Access Point","Printer jaringan",
+  "Scanner jaringan","Mesin absensi","CCTV IP Camera","Komputer","Laptop","Smart TV","VoIP Phone"
+];
+
+const CLASS_INFO = {
+  A:{prefix:8, range:[1,126]},
+  B:{prefix:16, range:[128,191]},
+  C:{prefix:24, range:[192,223]}
+};
+
+const TOPOLOGY_INFO = {
+  star: "Bintang (Star) — tiap perangkat host terhubung langsung ke satu switch/gateway pusat. Mudah dikelola & jadi pilihan paling umum di LAN kantor.",
+  tree: "Pohon / Hierarki (Tree) — gateway di puncak, lalu bercabang ke kelompok-kelompok kecil sebelum sampai ke perangkat akhir. Cocok untuk jaringan berskala besar.",
+  bus: "Bus — seluruh perangkat host disambungkan ke satu jalur kabel (backbone) yang sama secara berurutan.",
+  ring: "Cincin (Ring) — tiap perangkat host terhubung ke dua tetangganya membentuk lingkaran tertutup.",
+  mesh: "Mesh — perangkat host saling terhubung langsung satu sama lain untuk redundansi tinggi (untuk jumlah besar ditampilkan sebagai mesh parsial agar tetap terbaca)."
+};
+
+const DEVICE_ABBR = {
+  "Komputer":"PC", "Laptop":"LAP", "Printer jaringan":"PRN", "Server":"SRV", "Access Point":"AP",
+  "Switch Layer 3":"SWL3", "Router":"RTR", "CCTV IP Camera":"CCTV", "Mesin absensi":"ABSN", "NAS":"NAS",
+  "Scanner jaringan":"SCN", "Smart TV":"TV", "VoIP Phone":"VOIP"
+};
+function abbrevType(type){ return DEVICE_ABBR[type] || type.slice(0,4).toUpperCase(); }
+function escapeXml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+let groupIdSeq = 1;
+let groups = []; // {id, name, devices:{type:qty}, adminCount}
+
+/* =====================================================================
+   IP HELPERS (avoid 32-bit signed bitwise issues -> use arithmetic)
+===================================================================== */
+function ipToInt(ip){
+  const p = ip.trim().split('.').map(Number);
+  if(p.length!==4 || p.some(n=>isNaN(n)||n<0||n>255)) return null;
+  return p[0]*16777216 + p[1]*65536 + p[2]*256 + p[3];
+}
+function intToIp(n){
+  n = ((n % 4294967296) + 4294967296) % 4294967296;
+  return [ (n>>>24)&255, (n>>>16)&255, (n>>>8)&255, n&255 ].join('.');
+}
+function prefixToMask(prefix){
+  let n = prefix===0 ? 0 : (0xFFFFFFFF << (32-prefix)) >>> 0;
+  return intToIp(n);
+}
+function nextPow2AtLeast(x){
+  let p = 1;
+  while(p < x) p *= 2;
+  return p;
+}
+function log2(x){ return Math.round(Math.log(x)/Math.log(2)); }
+
+/* =====================================================================
+   RENDER: GROUP CARDS (left panel)
+===================================================================== */
+function addGroup(){
+  const g = {
+    id: groupIdSeq++,
+    name: `Kelompok ${groups.length+1}`,
+    devices: Object.fromEntries(DEVICE_TYPES.map(t=>[t,0])),
+    adminCount: 0
+  };
+  groups.push(g);
+  renderGroups();
+}
+function removeGroup(id){
+  groups = groups.filter(g=>g.id!==id);
+  renderGroups();
+}
+function renderGroups(){
+  const c = document.getElementById('groupsContainer');
+  c.innerHTML = '';
+  groups.forEach(g=>{
+    const card = document.createElement('div');
+    card.className = 'group-card';
+    card.dataset.id = g.id;
+
+    const total = DEVICE_TYPES.reduce((s,t)=>s+(g.devices[t]||0),0);
+
+    card.innerHTML = `
+      <div class="group-card-head">
+        <input type="text" value="${g.name}" data-role="name" />
+        <button class="group-del" data-role="del" type="button" title="Hapus kelompok">✕</button>
+      </div>
+      <div class="device-list">
+        ${DEVICE_TYPES.map(t=>`
+          <span class="dname">${t}</span>
+          <input type="number" min="0" value="${g.devices[t]}" data-role="qty" data-type="${t.replace(/"/g,'&quot;')}">
+        `).join('')}
+      </div>
+      <div class="admin-row">
+        <label style="margin:0">Jumlah admin/server dalam kelompok ini</label>
+        <input type="number" min="0" value="${g.adminCount}" data-role="admin">
+      </div>
+      <div class="group-total">Total perangkat: <b>${total}</b></div>
+    `;
+    c.appendChild(card);
+
+    card.querySelector('[data-role="name"]').addEventListener('input', e=>{ g.name = e.target.value; });
+    card.querySelector('[data-role="del"]').addEventListener('click', ()=> removeGroup(g.id));
+    card.querySelectorAll('[data-role="qty"]').forEach(inp=>{
+      inp.addEventListener('input', e=>{
+        g.devices[e.target.dataset.type] = Math.max(0, parseInt(e.target.value||0,10));
+        updateGroupTotal(card, g);
+      });
+    });
+    card.querySelector('[data-role="admin"]').addEventListener('input', e=>{
+      g.adminCount = Math.max(0, parseInt(e.target.value||0,10));
+    });
+  });
+}
+function updateGroupTotal(card, g){
+  const total = DEVICE_TYPES.reduce((s,t)=>s+(g.devices[t]||0),0);
+  card.querySelector('.group-total').innerHTML = `Total perangkat: <b>${total}</b>`;
+}
+
+/* =====================================================================
+   VLSM CORE
+===================================================================== */
+function computeGroupNeed(g){
+  const total = DEVICE_TYPES.reduce((s,t)=>s+(g.devices[t]||0),0);
+  const admin = Math.min(g.adminCount||0, total);
+  const hostCount = total - admin;
+  const adminBlockSize = admin * 2;               // tiap admin = subnet point-to-point /31 (2 alamat, tanpa network/broadcast terpisah)
+  const hostBlockSize = hostCount>0 ? nextPow2AtLeast(hostCount+2) : 0; // +2: network & broadcast
+  const rawSum = adminBlockSize + hostBlockSize;
+  const blockSize = rawSum>0 ? nextPow2AtLeast(rawSum) : 0;
+  return { total, admin, hostCount, adminBlockSize, hostBlockSize, blockSize };
+}
+
+function allocateTopLevel(baseInt, totalSpace, groupNeeds){
+  const order = [...groupNeeds].sort((a,b)=> b.need.blockSize - a.need.blockSize);
+  let cursor = baseInt;
+  const allocByGroupId = {};
+  for(const item of order){
+    const size = item.need.blockSize;
+    if(cursor + size > baseInt + totalSpace){
+      throw new Error(`Alamat tidak cukup untuk kelompok "${item.g.name}". Perbesar kelas IP / gunakan network IP dengan prefix lebih pendek, atau kurangi jumlah perangkat.`);
+    }
+    allocByGroupId[item.g.id] = { networkInt: cursor, size, prefix: 32 - log2(size) };
+    cursor += size;
+  }
+  return allocByGroupId;
+}
+
+function allocateSubBlocks(startInt, need){
+  const items = [];
+  if(need.hostBlockSize>0) items.push({ kind:'host', size:need.hostBlockSize });
+  for(let i=0;i<need.admin;i++) items.push({ kind:'admin', size:2, idx:i+1 });
+  items.sort((a,b)=>b.size-a.size);
+  let cursor = startInt;
+  const out = [];
+  for(const it of items){
+    out.push({ ...it, networkInt: cursor });
+    cursor += it.size;
+  }
+  return out;
+}
+
+function buildDeviceInstanceOrder(g){
+  // urutkan tipe perangkat sesuai prioritas admin, sehingga N pertama = kandidat admin
+  const list = [];
+  ADMIN_PRIORITY.forEach(type=>{
+    const qty = g.devices[type]||0;
+    for(let i=1;i<=qty;i++) list.push({ type, seq:i });
+  });
+  return list;
+}
+
+/* =====================================================================
+   MAIN CALCULATE
+===================================================================== */
+function calculate(){
+  const resultsArea = document.getElementById('resultsArea');
+  resultsArea.innerHTML = '';
+
+  const cls = document.getElementById('ipClass').value;
+  const netIpStr = document.getElementById('netIp').value.trim();
+  const baseInt = ipToInt(netIpStr);
+
+  if(baseInt===null){
+    resultsArea.innerHTML = `<div class="error-box">Network IP tidak valid. Gunakan format seperti 192.168.1.0</div>`;
+    return;
+  }
+  const basePrefix = CLASS_INFO[cls].prefix;
+  const totalSpace = Math.pow(2, 32-basePrefix);
+
+  const activeGroups = groups.filter(g=> DEVICE_TYPES.reduce((s,t)=>s+(g.devices[t]||0),0) > 0);
+  if(activeGroups.length===0){
+    resultsArea.innerHTML = `<div class="error-box">Belum ada perangkat yang diisi jumlahnya. Tambahkan minimal satu perangkat pada satu kelompok.</div>`;
+    return;
+  }
+
+  const groupNeeds = activeGroups.map(g=> ({ g, need: computeGroupNeed(g) }));
+
+  let alloc;
+  try{
+    alloc = allocateTopLevel(baseInt, totalSpace, groupNeeds);
+  }catch(err){
+    resultsArea.innerHTML = `<div class="error-box">${err.message}</div>`;
+    return;
+  }
+
+  // build per-group full result
+  const results = groupNeeds.map(({g,need})=>{
+    const a = alloc[g.id];
+    const broadcastInt = a.networkInt + a.size - 1;
+    const subBlocks = allocateSubBlocks(a.networkInt, need);
+    const hostSub = subBlocks.find(b=>b.kind==='host');
+    const adminSubs = subBlocks.filter(b=>b.kind==='admin');
+
+    // device instance ordering (admin-priority first)
+    const instances = buildDeviceInstanceOrder(g);
+    const adminInstances = instances.slice(0, need.admin);
+    const hostInstances = instances.slice(need.admin);
+
+    // assign admin IPs (each own /31: networkInt = gateway side, networkInt+1 = device)
+    const adminAssignments = adminInstances.map((inst, i)=>{
+      const sub = adminSubs[i];
+      return {
+        ...inst,
+        gatewayIp: intToIp(sub.networkInt),
+        deviceIp: intToIp(sub.networkInt+1),
+        cidr: `${intToIp(sub.networkInt)}/31`,
+      };
+    });
+
+    // assign host IPs sequentially after gateway
+    let hostAssignments = [];
+    let hostGatewayIp = null, hostNetworkIp=null, hostBroadcastIp=null, hostUsableFirst=null, hostUsableLast=null, hostPrefix=null, hostMask=null;
+    if(hostSub){
+      hostNetworkIp = intToIp(hostSub.networkInt);
+      hostBroadcastIp = intToIp(hostSub.networkInt + hostSub.size - 1);
+      hostGatewayIp = intToIp(hostSub.networkInt + 1);
+      hostUsableFirst = intToIp(hostSub.networkInt + 1);
+      hostUsableLast = intToIp(hostSub.networkInt + hostSub.size - 2);
+      hostPrefix = 32 - log2(hostSub.size);
+      hostMask = prefixToMask(hostPrefix);
+      let ptr = hostSub.networkInt + 2; // +1 = gateway, devices start after
+      hostAssignments = hostInstances.map(inst=>{
+        const ip = intToIp(ptr);
+        ptr++;
+        return { ...inst, ip };
+      });
+    }
+
+    return {
+      group: g, need,
+      cidrPrefix: a.prefix,
+      mask: prefixToMask(a.prefix),
+      networkIp: intToIp(a.networkInt),
+      broadcastIp: intToIp(broadcastInt),
+      blockSize: a.size,
+      hostSub, adminSubs,
+      hostNetworkIp, hostBroadcastIp, hostGatewayIp, hostUsableFirst, hostUsableLast, hostPrefix, hostMask,
+      adminAssignments, hostAssignments
+    };
+  });
+
+  const topology = document.getElementById('topology').value;
+  renderResults(results, { netIpStr, cls, basePrefix, totalSpace, baseInt, topology });
+}
+
+/* =====================================================================
+   RENDER RESULTS
+===================================================================== */
+function renderResults(results, ctx){
+  const area = document.getElementById('resultsArea');
+  area.innerHTML = '';
+
+  const totalDevices = results.reduce((s,r)=>s+r.need.total,0);
+  const totalUsedSpace = results.reduce((s,r)=>s+r.blockSize,0);
+  const efficiency = ((totalDevices/totalUsedSpace)*100).toFixed(1);
+
+  const strip = document.createElement('div');
+  strip.className = 'summary-strip';
+  strip.innerHTML = `
+    <div class="summary-chip"><div class="v">${results.length}</div><div class="l">Kelompok / Subnet</div></div>
+    <div class="summary-chip"><div class="v">${totalDevices}</div><div class="l">Total perangkat</div></div>
+    <div class="summary-chip"><div class="v">${totalUsedSpace} <span style="font-size:12px;color:var(--muted)">/ ${ctx.totalSpace}</span></div><div class="l">Alamat terpakai dari blok dasar</div></div>
+    <div class="summary-chip"><div class="v">${efficiency}%</div><div class="l">Efisiensi pemakaian alamat</div></div>
+  `;
+  area.appendChild(strip);
+
+  results.forEach(r=>{
+    area.appendChild(buildResultCard(r, ctx.topology));
+  });
+}
+
+function buildResultCard(r, topology){
+  const card = document.createElement('div');
+  card.className = 'result-card';
+
+  const wastedInBlock = r.blockSize - (r.need.adminBlockSize + r.need.hostBlockSize);
+  const topoLabel = { star:'Bintang (Star)', tree:'Pohon (Tree)', bus:'Bus', ring:'Cincin (Ring)', mesh:'Mesh' }[topology] || topology;
+
+  card.innerHTML = `
+    <div class="result-head">
+      <h3>${r.group.name}</h3>
+      <span class="cidr-badge">${r.networkIp}/${r.cidrPrefix}</span>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="datatable">
+        <tbody>
+          <tr><th>Subnet mask</th><td class="mono">${r.mask}</td>
+              <th>Prefix</th><td class="mono">/${r.cidrPrefix}</td></tr>
+          <tr><th>IP Network</th><td class="mono">${r.networkIp}</td>
+              <th>IP Broadcast</th><td class="mono">${r.broadcastIp}</td></tr>
+          <tr><th>Total blok alamat</th><td class="mono">${r.blockSize}</td>
+              <th>Total perangkat</th><td class="mono">${r.need.total} (${r.need.admin} admin, ${r.need.hostCount} host)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    ${wastedInBlock>0 ? `<div class="hint" style="margin-bottom:14px">Catatan: ${wastedInBlock} alamat tersisa tak terpakai di blok ini — konsekuensi pembulatan ke pangkat dua (batas minimum "boros" pada subnetting biner).</div>` : ''}
+
+    <div class="section-label">Ilustrasi Pembagian Jaringan <span class="cidr-badge" style="margin-left:6px">${topoLabel}</span></div>
+    <div class="viz-box">${buildTopologyVisualSVG(r, topology)}</div>
+    <div class="viz-caption">IP/prefix pada tiap node setara dengan subnet mask (lihat tabel di bawah untuk notasi mask lengkap). Perangkat Admin/Server selalu digambar point-to-point ke gateway agar isolasi akses tetap berlaku, terlepas dari topologi yang dipilih.</div>
+
+    ${r.hostSub ? `
+    <div class="section-label">Subnet Host (${r.need.hostCount} perangkat)</div>
+    <div class="tbl-wrap">
+      <table class="datatable">
+        <tbody>
+          <tr><th>CIDR</th><td class="mono">${r.hostNetworkIp}/${r.hostPrefix}</td>
+              <th>Subnet mask</th><td class="mono">${r.hostMask}</td></tr>
+          <tr><th>IP Network</th><td class="mono">${r.hostNetworkIp}</td>
+              <th>IP Broadcast</th><td class="mono">${r.hostBroadcastIp}</td></tr>
+          <tr><th>Gateway (router)</th><td class="mono">${r.hostGatewayIp}</td>
+              <th>Rentang host terpakai</th><td class="mono">${r.hostUsableFirst} – ${r.hostUsableLast}</td></tr>
+        </tbody>
+      </table>
+    </div>` : ''}
+
+    ${r.adminAssignments.length ? `
+    <div class="section-label">Subnet Admin/Server (point-to-point /31, isolasi antar-admin)</div>
+    <div class="tbl-wrap">
+      <table class="datatable">
+        <thead><tr><th>Perangkat</th><th>CIDR</th><th>Gateway</th><th>IP perangkat</th></tr></thead>
+        <tbody>
+          ${r.adminAssignments.map(a=>`
+            <tr>
+              <td>${a.type} ${a.seq}</td>
+              <td class="mono">${a.cidr}</td>
+              <td class="mono">${a.gatewayIp}</td>
+              <td class="mono">${a.deviceIp}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : ''}
+
+    <div class="section-label">Konfigurasi IP per Perangkat</div>
+    <div class="tbl-wrap">
+      <table class="datatable">
+        <thead><tr><th>Perangkat</th><th>Peran</th><th>Alamat IP</th><th>Subnet mask</th><th>Gateway</th></tr></thead>
+        <tbody>
+          ${r.adminAssignments.map(a=>`
+            <tr>
+              <td>${a.type} ${a.seq}</td>
+              <td><span class="tag tag-admin">admin</span></td>
+              <td class="mono">${a.deviceIp}</td>
+              <td class="mono">255.255.255.254 (/31)</td>
+              <td class="mono">${a.gatewayIp}</td>
+            </tr>`).join('')}
+          ${r.hostAssignments.map(h=>`
+            <tr>
+              <td>${h.type} ${h.seq}</td>
+              <td><span class="tag tag-host">host</span></td>
+              <td class="mono">${h.ip}</td>
+              <td class="mono">${r.hostMask}</td>
+              <td class="mono">${r.hostGatewayIp}</td>
+            </tr>`).join('')}
+          ${r.hostSub ? `
+          <tr>
+            <td>Router (gateway host)</td>
+            <td><span class="tag tag-gw">gateway</span></td>
+            <td class="mono">${r.hostGatewayIp}</td>
+            <td class="mono">${r.hostMask}</td>
+            <td class="mono">—</td>
+          </tr>` : ''}
+        </tbody>
+      </table>
+    </div>
+
+    ${r.adminAssignments.length ? `
+    <div class="section-label">Aturan Akses (ACL di Router/Firewall)</div>
+    <ul class="acl-list">
+      <li class="acl-allow"><span class="acl-icon">✓</span> Admin/Server <span class="acl-mono">boleh</span> mengakses subnet Host <span class="acl-mono">(${r.hostNetworkIp||'-'}/${r.hostPrefix||''})</span></li>
+      <li class="acl-deny"><span class="acl-icon">✕</span> Host <span class="acl-mono">tidak boleh</span> memulai koneksi ke subnet Admin/Server manapun</li>
+      <li class="acl-deny"><span class="acl-icon">✕</span> Antar Admin/Server <span class="acl-mono">tidak boleh</span> saling terhubung (tiap admin berada di subnet /31 sendiri, routing antar-admin diblok di router)</li>
+    </ul>
+    <div class="hint" style="margin-top:10px">Karena tiap perangkat admin ditempatkan pada subnet /31 tersendiri, isolasi ini perlu ditegakkan lewat ACL di router/firewall (bukan hanya lewat pengalamatan IP semata). Contoh: <span class="acl-mono">deny ip any ${r.hostNetworkIp||''} ne admin-subnets</span>, dan <span class="acl-mono">deny ip admin-subnet-X admin-subnet-Y</span> untuk tiap pasangan admin.</div>
+    ` : ''}
+  `;
+  return card;
+}
+
+/* =====================================================================
+   SVG VISUALIZATION — real device-to-device topology diagram
+   Shows each host device as a node with its IP + prefix, connected
+   according to the chosen topology. Admin/server devices are always
+   drawn as isolated point-to-point links to the gateway, regardless
+   of topology, since that reflects the actual access-isolation design.
+===================================================================== */
+const NODE_W = 92, NODE_H = 44;
+const COLORS = {
+  host:'#4FD1C5', hostDim:'#123230',
+  admin:'#F0B429', adminDim:'#3a2f10',
+  gw:'#E7ECF5', gwDim:'#232E4A',
+  deny:'#F0546B'
+};
+
+function svgNode(x, y, label, ip, prefixText, role){
+  const color = role==='admin' ? COLORS.admin : role==='gw' ? COLORS.gw : COLORS.host;
+  const dim = role==='admin' ? COLORS.adminDim : role==='gw' ? COLORS.gwDim : COLORS.hostDim;
+  const titleTxt = `${label} — IP ${ip || '-'}${prefixText ? ', ' + prefixText : ''}`;
+  return `
+    <g>
+      <title>${escapeXml(titleTxt)}</title>
+      <rect x="${x}" y="${y}" width="${NODE_W}" height="${NODE_H}" rx="8"
+        fill="${dim}" fill-opacity="0.85" stroke="${color}" stroke-width="1.3"/>
+      <text x="${x+NODE_W/2}" y="${y+15}" text-anchor="middle" font-family="Inter, sans-serif" font-size="9.5" font-weight="600" fill="${color}">${escapeXml(label)}</text>
+      ${ip ? `<text x="${x+NODE_W/2}" y="${y+27}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.6" fill="#E7ECF5">${escapeXml(ip)}</text>` : ''}
+      ${prefixText ? `<text x="${x+NODE_W/2}" y="${y+38}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.2" fill="#8B96B3">${escapeXml(prefixText)}</text>` : ''}
+    </g>`;
+}
+function svgLine(x1,y1,x2,y2,color,dash){
+  return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="1.4" stroke-opacity="0.8" ${dash?'stroke-dasharray="5,4"':''}/>`;
+}
+
+const MAX_HOST_NODES = 20; // cap individual node rendering so large groups stay readable
+
+function buildTopologyVisualSVG(r, topology){
+  // 1) prepare host node list (cap + summary node if too many)
+  let hostNodes = r.hostAssignments.map(h=>({
+    label:`${abbrevType(h.type)}${h.seq}`, ip:h.ip, prefixText:`/${r.hostPrefix}`
+  }));
+  let overflowCount = 0;
+  if(hostNodes.length > MAX_HOST_NODES){
+    overflowCount = hostNodes.length - (MAX_HOST_NODES-1);
+    hostNodes = hostNodes.slice(0, MAX_HOST_NODES-1);
+    hostNodes.push({ label:`+${overflowCount} lainnya`, ip:'', prefixText:'' , isMore:true});
+  }
+  const n = hostNodes.length;
+
+  const gwNode = {
+    label: r.hostSub ? 'Gateway/Router' : 'Router',
+    ip: r.hostSub ? r.hostGatewayIp : '',
+    prefixText: r.hostSub ? `/${r.hostPrefix}` : 'multi-interface'
+  };
+
+  let W=760, H=320, body='', gwX=0, gwY=0;
+
+  if(n===0){
+    // no host devices at all -> just show gateway + admin nodes later
+    W = 400; H = 180;
+    gwX = W/2 - NODE_W/2; gwY = H/2 - NODE_H/2;
+    body += svgNode(gwX, gwY, gwNode.label, gwNode.ip, gwNode.prefixText, 'gw');
+  } else if(topology==='star'){
+    const radius = Math.max(105, n*13);
+    W = radius*2 + NODE_W + 60; H = radius*2 + NODE_H + 60;
+    const cx = W/2, cy = H/2;
+    gwX = cx - NODE_W/2; gwY = cy - NODE_H/2;
+    let edges='', nodes='';
+    hostNodes.forEach((hn,i)=>{
+      const ang = (i/n) * Math.PI*2 - Math.PI/2;
+      const nx = cx + radius*Math.cos(ang) - NODE_W/2;
+      const ny = cy + radius*Math.sin(ang) - NODE_H/2;
+      edges += svgLine(cx, cy, nx+NODE_W/2, ny+NODE_H/2, COLORS.host, false);
+      nodes += svgNode(nx, ny, hn.label, hn.ip, hn.prefixText, 'host');
+    });
+    body += edges + svgNode(gwX, gwY, gwNode.label, gwNode.ip, gwNode.prefixText, 'gw') + nodes;
+
+  } else if(topology==='ring'){
+    const all = [{label:gwNode.label, ip:gwNode.ip, prefixText:gwNode.prefixText, role:'gw'}, ...hostNodes.map(h=>({...h, role:'host'}))];
+    const m = all.length;
+    const radius = Math.max(105, m*13);
+    W = radius*2 + NODE_W + 60; H = radius*2 + NODE_H + 60;
+    const cx = W/2, cy = H/2;
+    const pos = all.map((node,i)=>{
+      const ang = (i/m) * Math.PI*2 - Math.PI/2;
+      return { x: cx + radius*Math.cos(ang) - NODE_W/2, y: cy + radius*Math.sin(ang) - NODE_H/2, node };
+    });
+    let edges='', nodes='';
+    for(let i=0;i<m;i++){
+      const a = pos[i], b = pos[(i+1)%m];
+      edges += svgLine(a.x+NODE_W/2, a.y+NODE_H/2, b.x+NODE_W/2, b.y+NODE_H/2, COLORS.host, false);
+    }
+    pos.forEach(p=>{
+      nodes += svgNode(p.x, p.y, p.node.label, p.node.ip, p.node.prefixText, p.node.role);
+      if(p.node.role==='gw'){ gwX=p.x; gwY=p.y; }
+    });
+    body += edges + nodes;
+
+  } else if(topology==='mesh'){
+    const partial = n > 7;
+    const all = [{label:gwNode.label, ip:gwNode.ip, prefixText:gwNode.prefixText, role:'gw'}, ...hostNodes.map(h=>({...h, role:'host'}))];
+    const m = all.length;
+    const radius = Math.max(115, m*15);
+    W = radius*2 + NODE_W + 60; H = radius*2 + NODE_H + 60;
+    const cx = W/2, cy = H/2;
+    const pos = all.map((node,i)=>{
+      const ang = (i/m) * Math.PI*2 - Math.PI/2;
+      return { x: cx + radius*Math.cos(ang) - NODE_W/2, y: cy + radius*Math.sin(ang) - NODE_H/2, node };
+    });
+    let edges='', nodes='';
+    for(let i=0;i<m;i++){
+      const connectTo = partial ? [ (i+1)%m, (i+2)%m ] : Array.from({length:m-i-1},(_,k)=>i+1+k);
+      connectTo.forEach(j=>{
+        if(j<=i) return;
+        const a=pos[i], b=pos[j];
+        edges += svgLine(a.x+NODE_W/2, a.y+NODE_H/2, b.x+NODE_W/2, b.y+NODE_H/2, COLORS.host, false);
+      });
+    }
+    pos.forEach(p=>{
+      nodes += svgNode(p.x, p.y, p.node.label, p.node.ip, p.node.prefixText, p.node.role);
+      if(p.node.role==='gw'){ gwX=p.x; gwY=p.y; }
+    });
+    body += edges + nodes;
+
+  } else if(topology==='bus'){
+    const gap = 108;
+    W = Math.max(500, (n+1)*gap + 60); H = 200;
+    const busY = 60;
+    const startX = 50;
+    gwX = startX - NODE_W/2 + 30; gwY = busY - NODE_H - 14;
+    let edges = svgLine(startX, busY, startX + n*gap, busY, COLORS.host, false);
+    edges += svgLine(gwX+NODE_W/2, gwY+NODE_H, startX, busY, COLORS.host, false);
+    let nodes = svgNode(gwX, gwY, gwNode.label, gwNode.ip, gwNode.prefixText, 'gw');
+    hostNodes.forEach((hn,i)=>{
+      const nx = startX + (i+1)*gap - NODE_W/2;
+      const ny = busY + 34;
+      edges += svgLine(nx+NODE_W/2, busY, nx+NODE_W/2, ny, COLORS.host, false);
+      nodes += svgNode(nx, ny, hn.label, hn.ip, hn.prefixText, 'host');
+    });
+    body += edges + nodes;
+
+  } else { // tree
+    if(n <= 8){
+      W = Math.max(560, n*118 + 60); H = 220;
+      gwX = W/2 - NODE_W/2; gwY = 30;
+      let edges='', nodes='';
+      const startX = (W - (n*118-18))/2;
+      hostNodes.forEach((hn,i)=>{
+        const nx = startX + i*118;
+        const ny = 140;
+        edges += svgLine(gwX+NODE_W/2, gwY+NODE_H, nx+NODE_W/2, ny, COLORS.host, false);
+        nodes += svgNode(nx, ny, hn.label, hn.ip, hn.prefixText, 'host');
+      });
+      body += edges + svgNode(gwX, gwY, gwNode.label, gwNode.ip, gwNode.prefixText, 'gw') + nodes;
+    } else {
+      const branchCount = Math.ceil(n/6);
+      W = Math.max(620, branchCount*160 + 60); H = 300;
+      gwX = W/2 - NODE_W/2; gwY = 26;
+      let edges='', nodes='';
+      let idx = 0;
+      const branchStartX = (W - (branchCount*150-30))/2;
+      for(let b=0; b<branchCount; b++){
+        const bx = branchStartX + b*150 + 10, by = 110;
+        edges += svgLine(gwX+NODE_W/2, gwY+NODE_H, bx, by, COLORS.host, false);
+        body += `<circle cx="${bx}" cy="${by}" r="5" fill="${COLORS.host}"/>`;
+        const leaves = hostNodes.slice(idx, idx+6);
+        leaves.forEach((hn,i)=>{
+          const lx = branchStartX + b*150 - 20 + i*46;
+          const ly = 190;
+          edges += svgLine(bx, by, lx+NODE_W/2, ly, COLORS.host, false);
+          nodes += svgNode(lx, ly, hn.label, hn.ip, hn.prefixText, 'host');
+        });
+        idx += 6;
+      }
+      body += edges + svgNode(gwX, gwY, gwNode.label, gwNode.ip, gwNode.prefixText, 'gw') + nodes;
+    }
+  }
+
+  // 2) admin nodes: always point-to-point to gateway, stacked at the right edge
+  if(r.adminAssignments.length){
+    const colX = W + 24;
+    const adminNodes = r.adminAssignments.map((a,i)=>({
+      label:`${abbrevType(a.type)}${a.seq}`, ip:a.deviceIp, prefixText:'/31', y: 30 + i*60
+    }));
+    const extraW = NODE_W + 60;
+    const newH = Math.max(H, 30 + adminNodes.length*60 + NODE_H + 20);
+    let adminBody = '';
+    adminNodes.forEach(an=>{
+      adminBody += svgLine(gwX+NODE_W, gwY+NODE_H/2, colX, an.y+NODE_H/2, COLORS.admin, true);
+      adminBody += svgNode(colX, an.y, an.label, an.ip, an.prefixText, 'admin');
+    });
+    // deny marks between consecutive admin nodes
+    for(let i=0;i<adminNodes.length-1;i++){
+      const midY = (adminNodes[i].y + NODE_H + adminNodes[i+1].y)/2;
+      adminBody += `<line x1="${colX+NODE_W/2}" y1="${adminNodes[i].y+NODE_H}" x2="${colX+NODE_W/2}" y2="${adminNodes[i+1].y}" stroke="${COLORS.deny}" stroke-width="1.2" stroke-dasharray="3,3" stroke-opacity="0.7"/>`;
+      adminBody += `<text x="${colX+NODE_W/2}" y="${midY+3}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="${COLORS.deny}">✕</text>`;
+    }
+    // deny mark: host cluster -> admin cluster (single annotation near the link zone)
+    body += `<text x="${W-4}" y="16" text-anchor="end" font-family="Inter, sans-serif" font-size="9.5" fill="${COLORS.deny}">host ✕ admin</text>`;
+    body += adminBody;
+    W = W + extraW;
+    H = Math.max(H, newH);
+  }
+
+  H += 30; // room for legend
+  const legendY = H - 14;
+  const legend = `
+    <text x="8" y="${legendY}" font-family="Inter, sans-serif" font-size="9.5" fill="${COLORS.host}">— host</text>
+    <text x="60" y="${legendY}" font-family="Inter, sans-serif" font-size="9.5" fill="${COLORS.admin}">┄ admin (izin ke gateway)</text>
+    <text x="215" y="${legendY}" font-family="Inter, sans-serif" font-size="9.5" fill="${COLORS.deny}">✕ jalur diblokir</text>
+  `;
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" xmlns="http://www.w3.org/2000/svg">
+      ${body}
+      ${legend}
+    </svg>
+  `;
+}
+
+/* =====================================================================
+   EVENTS + init
+===================================================================== */
+document.getElementById('btnAddGroup').addEventListener('click', addGroup);
+document.getElementById('btnCalculate').addEventListener('click', calculate);
+
+document.getElementById('ipClass').addEventListener('change', syncClassDefaults);
+document.getElementById('netIp').addEventListener('input', validateNetIp);
+document.getElementById('topology').addEventListener('change', syncTopologyHint);
+
+function syncTopologyHint(){
+  const t = document.getElementById('topology').value;
+  document.getElementById('topoHint').textContent = TOPOLOGY_INFO[t] || '';
+}
+
+function syncClassDefaults(){
+  const cls = document.getElementById('ipClass').value;
+  const info = CLASS_INFO[cls];
+  document.getElementById('prefixHint').textContent =
+    `Prefix awal: /${info.prefix} · Total alamat: ${Math.pow(2,32-info.prefix)}`;
+  validateNetIp();
+}
+function validateNetIp(){
+  const cls = document.getElementById('ipClass').value;
+  const ip = document.getElementById('netIp').value.trim();
+  const first = parseInt(ip.split('.')[0], 10);
+  const info = CLASS_INFO[cls];
+  const warn = document.getElementById('classWarn');
+  if(!isNaN(first) && (first < info.range[0] || first > info.range[1])){
+    warn.style.display = 'block';
+  } else {
+    warn.style.display = 'none';
+  }
+}
+
+// seed with two example groups
+addGroup();
+groups[0].name = 'Kelompok Kantor Depan';
+groups[0].devices['Komputer'] = 8;
+groups[0].devices['Printer jaringan'] = 1;
+groups[0].devices['Access Point'] = 1;
+addGroup();
+groups[1].name = 'Kelompok Server Room';
+groups[1].devices['Server'] = 2;
+groups[1].devices['NAS'] = 1;
+groups[1].devices['Switch Layer 3'] = 1;
+groups[1].adminCount = 3;
+renderGroups();
+syncClassDefaults();
+syncTopologyHint();
+</script>
+</body>
+</html>
